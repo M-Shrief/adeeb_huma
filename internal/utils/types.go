@@ -1,6 +1,9 @@
 package utils
 
-import "fmt"
+import (
+	"encoding/json"
+	"fmt"
+)
 
 // It's used to add typing for a value with type interface{} but it's actually a []string
 //
@@ -16,4 +19,20 @@ func InterfaceToStringSlice(input interface{}) ([]string, error) {
 		result[i] = s
 	}
 	return result, nil
+}
+
+// uses a JSON round trip to convert a struct or a Map[string]interface into another typed struct,
+// utilizing JSON tags
+func JSONTrip[T any](a any) (*T, error) {
+	data, err := json.Marshal(a)
+	if err != nil {
+		return nil, err
+	}
+	var value T
+	err = json.Unmarshal(data, &value)
+	if err != nil {
+		return nil, err
+	}
+
+	return &value, nil
 }
