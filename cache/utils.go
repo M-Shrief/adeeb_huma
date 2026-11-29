@@ -63,6 +63,14 @@ func DelKey(ctx context.Context, key string) error {
 	return nil
 }
 
+func DelKeys(ctx context.Context, keys []string) error {
+	_, err := Client.Del(ctx, keys)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
 func FormatKeyByID(prefix string, id uuid.UUID) string {
 	return prefix + ":" + id.String()
 }

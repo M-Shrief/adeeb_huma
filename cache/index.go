@@ -13,7 +13,7 @@ var Client *glide.Client
 func NewCache() (*glide.Client, error) {
 	cache_config := glide_config.NewClientConfiguration().
 		WithAddress(&glide_config.NodeAddress{Host: config.Cache_HOST, Port: config.Cache_PORT}).
-		WithCredentials(glide_config.NewServerCredentials("", config.Cache_PASSWORD))
+		WithCredentials(glide_config.NewServerCredentials(config.Cache_Username, config.Cache_PASSWORD))
 	var err error
 	Client, err = glide.NewClient(cache_config)
 	if err != nil {
