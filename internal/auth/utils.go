@@ -2,6 +2,8 @@ package auth
 
 import (
 	"adeeb_huma/database"
+	"adeeb_huma/internal/errs"
+	"adeeb_huma/internal/logger"
 	"adeeb_huma/schemas"
 	"net/http"
 
@@ -27,6 +29,57 @@ func CheckItemOwnership(item_owner_id *uuid.UUID, claims schemas.Claims) bool {
 		return false
 	}
 	return true
+}
+
+func VerifyingAdminUser(token string, op OPEnum, caused_in errs.CausedIn, token_type database.TokenTypeEnum) (*schemas.Claims, error) {
+	claims, err := VerifyJWT(token, token_type)
+	if err != nil {
+		if err, ok := err.(*errs.AuthError); ok {
+			err.CausedIn = caused_in
+			return nil, err
+		} else {
+			api_error := &errs.APIError{Status: http.StatusInternalServerError, CausedIn: "service"}
+			logger.Error().Err(api_error).Msg("internal error verifying adming user")
+			return nil, api_error
+		}
+	}
+
+	is_adminstrator := CheckAdminPermissions(*claims.Permissions, op)
+	if is_adminstrator == false {
+		err := &errs.AuthError{}
+		err.CausedIn = caused_in
+		err.Reason = errs.AuthError_ReasonEnum_PERM
+		return nil, err
+	}
+
+	return claims, nil
+}
+
+func VerifyingNormalUser(token string, op OPEnum, caused_in errs.CausedIn, token_type database.TokenTypeEnum) (*schemas.Claims, error) {
+	claims, err := VerifyJWT(token, token_type)
+	if err != nil {
+		if err, ok := err.(*errs.AuthError); ok {
+			err.CausedIn = caused_in
+			return nil, err
+		} else {
+			api_error := &errs.APIError{Status: http.StatusInternalServerError, CausedIn: "service"}
+			logger.Error().Err(api_error).Msg("internal error verifying normal user")
+			return nil, api_error
+		}
+	}
+
+	authorized_list := []string{
+		CreatePermission(database.RoleEnum_Normal, op),
+	}
+	is_authorized := CheckIfPermitted(authorized_list, *claims.Permissions, op)
+	if is_authorized == false {
+		err := &errs.AuthError{}
+		err.CausedIn = caused_in
+		err.Reason = errs.AuthError_ReasonEnum_PERM
+		return nil, err
+	}
+
+	return claims, nil
 }
 
 func NewRefreshCookie(refresh_token string, refresh_route_path string) http.Cookie {
