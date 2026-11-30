@@ -2,6 +2,7 @@ package auth
 
 import (
 	"adeeb_huma/database"
+	"adeeb_huma/internal/errs"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -15,19 +16,19 @@ func VerifyAdminstratorMiddleware(api huma.API) func(huma.Context, func(huma.Con
 
 		if len(auth_header) < 10 {
 			// Condition met: Stop request and return error response
-			huma.WriteErr(api, ctx, http.StatusUnauthorized, "Not Authorizaed")
+			huma.WriteErr(api, ctx, http.StatusUnauthorized, string(errs.AuthError_ReasonEnum_Header))
 			return
 		}
 
 		claims, err := VerifyJWT(auth_header[7:], database.TokenTypeEnum_Access)
 		if err != nil {
-			huma.WriteErr(api, ctx, http.StatusUnauthorized, "Not Authorizaed")
+			huma.WriteErr(api, ctx, http.StatusUnauthorized, err.Error())
 			return
 		}
 
 		is_adminstrator := CheckAdminPermissions(*claims.Permissions, OPEnum_Read)
 		if is_adminstrator == false {
-			huma.WriteErr(api, ctx, http.StatusUnauthorized, "Not Authorizaed")
+			huma.WriteErr(api, ctx, http.StatusUnauthorized, string(errs.AuthError_ReasonEnum_PERM))
 			return
 		}
 
