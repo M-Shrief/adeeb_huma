@@ -7,6 +7,7 @@ import (
 	"adeeb_huma/components/poems"
 	"adeeb_huma/components/prose_qoutes"
 	"adeeb_huma/components/users"
+	"adeeb_huma/components/users/jwts"
 	"adeeb_huma/schemas"
 	"context"
 	"net/http"
@@ -50,6 +51,7 @@ func RegisterAllRoutes() {
 	prose_qoutes.RegisterAPI(API)
 
 	users.RegisterAPI(API)
+	jwts.RegisterAPI(API)
 	orders.RegisterAPI(API)
 }
 
