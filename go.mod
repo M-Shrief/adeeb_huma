@@ -13,7 +13,7 @@ require (
 	github.com/lib/pq v1.12.3
 	github.com/pkg/errors v0.9.1
 	github.com/rs/zerolog v1.35.1
-	github.com/valkey-io/valkey-glide/go/v2 v2.5.0
+	github.com/valkey-io/valkey-glide/go/v2 v2.6.1
 	golang.org/x/crypto v0.54.0
 	gorm.io/driver/postgres v1.6.0
 	gorm.io/gorm v1.31.2
