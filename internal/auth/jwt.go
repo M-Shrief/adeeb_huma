@@ -3,6 +3,7 @@ package auth
 import (
 	"adeeb_huma/config"
 	"adeeb_huma/database"
+	"adeeb_huma/internal/errs"
 	"adeeb_huma/internal/utils"
 	"adeeb_huma/schemas"
 	"fmt"
@@ -64,22 +65,22 @@ func VerifyJWT(token string, token_type database.TokenTypeEnum) (*schemas.Claims
 	}
 
 	if err != nil {
-		return nil, fmt.Errorf("parse error: %v", err)
+		return nil, &errs.AuthError{Reason: errs.AuthError_ReasonEnum_InvalidToken}
 	}
 
 	cmp := utils.Now().Unix()
 	claims, ok := parsed_token.Claims.(jwt.MapClaims)
 	if !ok || !parsed_token.Valid {
-		return nil, fmt.Errorf("invalid token")
+		return nil, &errs.AuthError{Reason: errs.AuthError_ReasonEnum_InvalidToken}
 	} else if claims.VerifyExpiresAt(cmp, true) == false {
-		return nil, fmt.Errorf("error: token is already expired")
+		return nil, &errs.AuthError{Reason: errs.AuthError_ReasonEnum_EXPIRED}
 	} else if claims.VerifyIssuedAt(cmp, true) == false {
-		return nil, fmt.Errorf("error: token is issued in invalid time")
+		return nil, &errs.AuthError{Reason: errs.AuthError_ReasonEnum_IMMATURE}
 	}
 
 	validated_claims, errors := utils.JSONTrip[schemas.Claims](claims)
 	if errors != nil {
-		return nil, fmt.Errorf("invalid claims")
+		return nil, &errs.AuthError{Reason: errs.AuthError_ReasonEnum_IMMATURE}
 	}
 
 	return validated_claims, nil
