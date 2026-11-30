@@ -3,6 +3,7 @@ package users
 import (
 	"adeeb_huma/database"
 	"adeeb_huma/schemas"
+	"net/http"
 )
 
 type Signup_Req struct {
@@ -21,13 +22,14 @@ type Login_Req struct {
 }
 
 type UserAuthorized_Res struct {
-	Body   UserAuthorized_Res_Body
-	Status int
+	SetCookie http.Cookie `header:"Set-Cookie"`
+	Body      UserAuthorized_Res_Body
+	Status    int
 }
 
 type UserAuthorized_Res_Body struct {
-	User  schemas.User_Descriptive `json:"user" doc:"User's data"`
-	Token string                   `json:"token"`
+	User        schemas.User_Descriptive `json:"user" doc:"User's data"`
+	AccessToken string                   `json:"access_token"`
 }
 
 type GetAllUsers_Req struct {
