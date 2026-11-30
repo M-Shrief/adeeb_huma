@@ -13,10 +13,11 @@ import (
 func GetAllOrders_Handler(ctx context.Context, input *GetAllOrders_Req) (*schemas.GetAll_Res[schemas.Order_Descriptive], error) {
 	result, err := GetAll_Service(input)
 	if err != nil {
+		if auth_error, ok := err.(*errs.AuthError); ok {
+			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
-			case http.StatusUnauthorized:
-				return nil, huma.Error401Unauthorized("Not Authorized")
 			case http.StatusBadRequest:
 				return nil, huma.Error400BadRequest("Bad request, try again later")
 			default:
@@ -40,10 +41,11 @@ func GetAllOrders_Handler(ctx context.Context, input *GetAllOrders_Req) (*schema
 func GetUserOrders_Handler(ctx context.Context, input *GetAllOrders_Req) (*schemas.GetAll_Res[schemas.Order_Descriptive], error) {
 	result, err := GetUserOrders_Service(input)
 	if err != nil {
+		if auth_error, ok := err.(*errs.AuthError); ok {
+			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
-			case http.StatusUnauthorized:
-				return nil, huma.Error401Unauthorized("Not Authorized")
 			case http.StatusBadRequest:
 				return nil, huma.Error400BadRequest("Bad request, try again later")
 			default:
@@ -66,10 +68,11 @@ func GetUserOrders_Handler(ctx context.Context, input *GetAllOrders_Req) (*schem
 func GetOrderByID_Handler(ctx context.Context, input *GetOrderByID_Req) (*GetOrderByID_Res, error) {
 	result, err := GetOrderByID_Service(ctx, input)
 	if err != nil {
+		if auth_error, ok := err.(*errs.AuthError); ok {
+			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
-			case http.StatusUnauthorized:
-				return nil, huma.Error401Unauthorized("Not Authorized")
 			case http.StatusNotFound:
 				return nil, huma.Error404NotFound("Order's not found")
 			case http.StatusBadRequest:
@@ -116,10 +119,11 @@ func CreateOneOrder_Handler(ctx context.Context, input *CreateOneOrder_Req) (*Cr
 func CreateManyOrder_Handler(ctx context.Context, input *CreateManyOrders_Req) (*CreateManyOrders_Res, error) {
 	result, err := CreateManyOrders_Service(ctx, input)
 	if err != nil {
+		if auth_error, ok := err.(*errs.AuthError); ok {
+			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
-			case http.StatusUnauthorized:
-				return nil, huma.Error401Unauthorized("Not Authorized")
 			case http.StatusBadRequest:
 				return nil, huma.Error400BadRequest("Bad request, try again later")
 			default:
@@ -140,10 +144,11 @@ func CreateManyOrder_Handler(ctx context.Context, input *CreateManyOrders_Req) (
 func AddOnePrint_Handler(ctx context.Context, input *AddOnePrint_Req) (*AddOnePrint_Res, error) {
 	result, err := AddOnePrint_Service(ctx, input)
 	if err != nil {
+		if auth_error, ok := err.(*errs.AuthError); ok {
+			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
-			case http.StatusUnauthorized:
-				return nil, huma.Error401Unauthorized("Not Authorized")
 			case http.StatusConflict:
 				return nil, huma.Error409Conflict(api_error.Message)
 			case http.StatusBadRequest:
@@ -163,10 +168,11 @@ func AddOnePrint_Handler(ctx context.Context, input *AddOnePrint_Req) (*AddOnePr
 func AddManyPrints_Handler(ctx context.Context, input *AddManyPrints_Req) (*AddManyPrints_Res, error) {
 	result, err := AddManyPrints_Service(ctx, input)
 	if err != nil {
+		if auth_error, ok := err.(*errs.AuthError); ok {
+			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
-			case http.StatusUnauthorized:
-				return nil, huma.Error401Unauthorized("Not Authorized")
 			case http.StatusBadRequest:
 				return nil, huma.Error400BadRequest("Bad request, try again later")
 			default:
@@ -188,10 +194,11 @@ func AddManyPrints_Handler(ctx context.Context, input *AddManyPrints_Req) (*AddM
 func UpdateOrder_Handler(ctx context.Context, input *UpdateOrder_Req) (*schemas.Update_Res, error) {
 	err := UpdateOrder_Service(ctx, input)
 	if err != nil {
+		if auth_error, ok := err.(*errs.AuthError); ok {
+			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
-			case http.StatusUnauthorized:
-				return nil, huma.Error401Unauthorized("Not Authorized")
 			case http.StatusConflict:
 				return nil, huma.Error409Conflict("Foreign Key Error")
 			case http.StatusNotFound:
@@ -213,10 +220,11 @@ func UpdateOrder_Handler(ctx context.Context, input *UpdateOrder_Req) (*schemas.
 func UpdatePrint_Handler(ctx context.Context, input *UpdatePrint_Req) (*schemas.Update_Res, error) {
 	err := UpdatePrint_Service(ctx, input)
 	if err != nil {
+		if auth_error, ok := err.(*errs.AuthError); ok {
+			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
-			case http.StatusUnauthorized:
-				return nil, huma.Error401Unauthorized("Not Authorized")
 			case http.StatusConflict:
 				return nil, huma.Error409Conflict("Foreign Key Error")
 			case http.StatusNotFound:
@@ -238,10 +246,11 @@ func UpdatePrint_Handler(ctx context.Context, input *UpdatePrint_Req) (*schemas.
 func DeleteOrder_Handler(ctx context.Context, input *DeleteOrder_Req) (*schemas.Delete_Res, error) {
 	err := DeleteOrder_Service(ctx, input)
 	if err != nil {
+		if auth_error, ok := err.(*errs.AuthError); ok {
+			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
-			case http.StatusUnauthorized:
-				return nil, huma.Error401Unauthorized("Not Authorized")
 			case http.StatusConflict:
 				return nil, huma.Error409Conflict("Order is referenced in other tables")
 			case http.StatusBadRequest:
@@ -262,10 +271,11 @@ func DeleteOrder_Handler(ctx context.Context, input *DeleteOrder_Req) (*schemas.
 func DeletePrint_Handler(ctx context.Context, input *DeletePrint_Req) (*schemas.Delete_Res, error) {
 	err := DeletePrint_Service(ctx, input)
 	if err != nil {
+		if auth_error, ok := err.(*errs.AuthError); ok {
+			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
-			case http.StatusUnauthorized:
-				return nil, huma.Error401Unauthorized("Not Authorized")
 			case http.StatusConflict:
 				return nil, huma.Error409Conflict("Order is referenced in other tables")
 			case http.StatusBadRequest:

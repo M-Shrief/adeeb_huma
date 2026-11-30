@@ -1,6 +1,7 @@
 package orders
 
 import (
+	"adeeb_huma/schemas"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -17,6 +18,9 @@ func RegisterAPI(api huma.API) {
 			Description:   "Get All Order",
 			Tags:          []string{"Orders"},
 			DefaultStatus: http.StatusOK,
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
+			},
 		},
 		GetAllOrders_Handler,
 	)
@@ -30,6 +34,9 @@ func RegisterAPI(api huma.API) {
 			Description:   "Get User Order",
 			Tags:          []string{"Orders"},
 			DefaultStatus: http.StatusOK,
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
+			},
 		},
 		GetUserOrders_Handler,
 	)
@@ -43,6 +50,9 @@ func RegisterAPI(api huma.API) {
 			Description:   "Get One Order",
 			Tags:          []string{"Orders"},
 			DefaultStatus: http.StatusOK,
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
+			},
 		},
 		GetOrderByID_Handler,
 	)
@@ -69,6 +79,9 @@ func RegisterAPI(api huma.API) {
 			Description:   "Create Many Order",
 			Tags:          []string{"Orders"},
 			DefaultStatus: http.StatusCreated,
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
+			},
 		},
 		CreateManyOrder_Handler,
 	)
@@ -82,6 +95,9 @@ func RegisterAPI(api huma.API) {
 			Description:   "Add One Print",
 			Tags:          []string{"Orders"},
 			DefaultStatus: http.StatusCreated,
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
+			},
 		},
 		AddOnePrint_Handler,
 	)
@@ -95,6 +111,9 @@ func RegisterAPI(api huma.API) {
 			Description:   "Add One Print",
 			Tags:          []string{"Orders"},
 			DefaultStatus: http.StatusCreated,
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
+			},
 		},
 		AddManyPrints_Handler,
 	)
@@ -108,6 +127,9 @@ func RegisterAPI(api huma.API) {
 			Description:   "Update One Order",
 			Tags:          []string{"Orders"},
 			DefaultStatus: http.StatusNoContent,
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
+			},
 		},
 		UpdateOrder_Handler,
 	)
@@ -121,6 +143,9 @@ func RegisterAPI(api huma.API) {
 			Description:   "Update One Order",
 			Tags:          []string{"Orders"},
 			DefaultStatus: http.StatusNoContent,
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
+			},
 		},
 		UpdatePrint_Handler,
 	)
@@ -134,6 +159,9 @@ func RegisterAPI(api huma.API) {
 			Description:   "Delete One Order",
 			Tags:          []string{"Orders"},
 			DefaultStatus: http.StatusNoContent,
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
+			},
 		},
 		DeleteOrder_Handler,
 	)
@@ -147,6 +175,9 @@ func RegisterAPI(api huma.API) {
 			Description:   "Delete One Print",
 			Tags:          []string{"Orders"},
 			DefaultStatus: http.StatusNoContent,
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
+			},
 		},
 		DeletePrint_Handler,
 	)
