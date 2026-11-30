@@ -2,6 +2,7 @@ package chosen_verses
 
 import (
 	"adeeb_huma/internal/auth"
+	"adeeb_huma/schemas"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -46,14 +47,10 @@ func RegisterAPI(api huma.API) {
 			DefaultStatus: http.StatusCreated,
 			Middlewares:   huma.Middlewares{auth.VerifyAdminstratorMiddleware(api)},
 			Parameters: []*huma.Param{
-				{
-					Name:     "Authorization",
-					In:       "header",
-					Required: true,
-					Schema: &huma.Schema{
-						Type: "string",
-					},
-				},
+				&schemas.AuthHeader_ReqParam,
+			},
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
 			},
 		},
 		CreateOneChosenVerse_Handler,
@@ -70,14 +67,10 @@ func RegisterAPI(api huma.API) {
 			DefaultStatus: http.StatusCreated,
 			Middlewares:   huma.Middlewares{auth.VerifyAdminstratorMiddleware(api)},
 			Parameters: []*huma.Param{
-				{
-					Name:     "Authorization",
-					In:       "header",
-					Required: true,
-					Schema: &huma.Schema{
-						Type: "string",
-					},
-				},
+				&schemas.AuthHeader_ReqParam,
+			},
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
 			},
 		},
 		CreateManyChosenVerses_Handler,
@@ -94,14 +87,10 @@ func RegisterAPI(api huma.API) {
 			DefaultStatus: http.StatusNoContent,
 			Middlewares:   huma.Middlewares{auth.VerifyAdminstratorMiddleware(api)},
 			Parameters: []*huma.Param{
-				{
-					Name:     "Authorization",
-					In:       "header",
-					Required: true,
-					Schema: &huma.Schema{
-						Type: "string",
-					},
-				},
+				&schemas.AuthHeader_ReqParam,
+			},
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
 			},
 		},
 		UpdateChosenVerse_Handler,
@@ -118,14 +107,10 @@ func RegisterAPI(api huma.API) {
 			DefaultStatus: http.StatusNoContent,
 			Middlewares:   huma.Middlewares{auth.VerifyAdminstratorMiddleware(api)},
 			Parameters: []*huma.Param{
-				{
-					Name:     "Authorization",
-					In:       "header",
-					Required: true,
-					Schema: &huma.Schema{
-						Type: "string",
-					},
-				},
+				&schemas.AuthHeader_ReqParam,
+			},
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
 			},
 		},
 		DeleteChosenVerseHandler,
