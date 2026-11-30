@@ -1,6 +1,8 @@
 package users
 
 import (
+	"adeeb_huma/components/users/jwts"
+	"adeeb_huma/internal/auth"
 	"adeeb_huma/internal/errs"
 	"adeeb_huma/internal/logger"
 	"adeeb_huma/schemas"
@@ -13,10 +15,11 @@ import (
 func GetAllUsers_Handler(ctx context.Context, input *GetAllUsers_Req) (*schemas.GetAll_Res[schemas.User_Descriptive], error) {
 	result, err := GetAll_Service(input)
 	if err != nil {
+		if auth_error, ok := err.(*errs.AuthError); ok {
+			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
-			case http.StatusUnauthorized:
-				return nil, huma.Error401Unauthorized("Not Authorized")
 			case http.StatusBadRequest:
 				return nil, huma.Error400BadRequest("Bad request, try again later")
 			default:
@@ -40,10 +43,11 @@ func GetAllUsers_Handler(ctx context.Context, input *GetAllUsers_Req) (*schemas.
 func GetCurrentUser_Handler(ctx context.Context, input *GetCurrentUser_Req) (*GetOneUser_Res, error) {
 	result, err := GetCurrentUser_Service(ctx, input)
 	if err != nil {
+		if auth_error, ok := err.(*errs.AuthError); ok {
+			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
-			case http.StatusUnauthorized:
-				return nil, huma.Error401Unauthorized("Not Authorized")
 			case http.StatusNotFound:
 				return nil, huma.Error404NotFound("User's not found")
 			case http.StatusBadRequest:
@@ -68,10 +72,11 @@ func GetCurrentUser_Handler(ctx context.Context, input *GetCurrentUser_Req) (*Ge
 func GetUserByID_Handler(ctx context.Context, input *GetUserByID_Req) (*GetOneUser_Res, error) {
 	result, err := GetOneById_Service(ctx, input)
 	if err != nil {
+		if auth_error, ok := err.(*errs.AuthError); ok {
+			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
-			case http.StatusUnauthorized:
-				return nil, huma.Error401Unauthorized("Not Authorized")
 			case http.StatusNotFound:
 				return nil, huma.Error404NotFound("User's not found")
 			case http.StatusBadRequest:
@@ -94,7 +99,7 @@ func GetUserByID_Handler(ctx context.Context, input *GetUserByID_Req) (*GetOneUs
 }
 
 func Signup_Handler(ctx context.Context, input *Signup_Req) (*UserAuthorized_Res, error) {
-	result, err := Signup_Service(ctx, input)
+	res_body, refresh_token, err := Signup_Service(ctx, input)
 	if err != nil {
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -116,13 +121,22 @@ func Signup_Handler(ctx context.Context, input *Signup_Req) (*UserAuthorized_Res
 	}
 
 	return &UserAuthorized_Res{
-		Body:   *result,
+		SetCookie: http.Cookie{
+			Name:     "refresh_token",
+			Value:    *refresh_token,
+			HttpOnly: true,
+			Secure:   true,
+			SameSite: http.SameSiteStrictMode,
+			Path:     "/jwts/refresh",
+			MaxAge:   int(60 * auth.REFRESH_EXP_IN_MIN),
+		},
+		Body:   *res_body,
 		Status: http.StatusCreated,
 	}, nil
 }
 
 func Login_Handler(ctx context.Context, input *Login_Req) (*UserAuthorized_Res, error) {
-	result, err := Login_Service(ctx, input)
+	res_body, refresh_token, err := Login_Service(ctx, input)
 	if err != nil {
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -147,9 +161,11 @@ func Login_Handler(ctx context.Context, input *Login_Req) (*UserAuthorized_Res, 
 			return nil, huma.Error400BadRequest("Bad request, try again later")
 		}
 	}
+
 	return &UserAuthorized_Res{
-		Body:   *result,
-		Status: http.StatusCreated,
+		SetCookie: auth.NewRefreshCookie(*refresh_token, jwts.RefreshRoutePath),
+		Body:      *res_body,
+		Status:    http.StatusCreated,
 	}, nil
 
 }
@@ -157,10 +173,11 @@ func Login_Handler(ctx context.Context, input *Login_Req) (*UserAuthorized_Res, 
 func UpdateCurrentUser_Handler(ctx context.Context, input *UpdateCurrentUser_Req) (*schemas.Update_Res, error) {
 	err := UpdateCurrentUser_Service(ctx, input)
 	if err != nil {
+		if auth_error, ok := err.(*errs.AuthError); ok {
+			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
-			case http.StatusUnauthorized:
-				return nil, huma.Error401Unauthorized("Not Authorized")
 			case http.StatusConflict:
 				return nil, huma.Error409Conflict("User already exists")
 			case http.StatusNotFound:
@@ -190,10 +207,11 @@ func UpdateCurrentUser_Handler(ctx context.Context, input *UpdateCurrentUser_Req
 func UpdateUserByID_Handler(ctx context.Context, input *UpdateUserByID_Req) (*schemas.Update_Res, error) {
 	err := UpdateUserById_Service(ctx, input)
 	if err != nil {
+		if auth_error, ok := err.(*errs.AuthError); ok {
+			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
-			case http.StatusUnauthorized:
-				return nil, huma.Error401Unauthorized("Not Authorized")
 			case http.StatusConflict:
 				return nil, huma.Error409Conflict("User already exists")
 			case http.StatusNotFound:
@@ -223,10 +241,11 @@ func UpdateUserByID_Handler(ctx context.Context, input *UpdateUserByID_Req) (*sc
 func BanUserByID_Handler(ctx context.Context, input *BanUserByID_Req) (*schemas.Update_Res, error) {
 	err := BanUserById_Service(ctx, input)
 	if err != nil {
+		if auth_error, ok := err.(*errs.AuthError); ok {
+			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
-			case http.StatusUnauthorized:
-				return nil, huma.Error401Unauthorized("Not Authorized")
 			case http.StatusBadRequest:
 				return nil, huma.Error400BadRequest("Bad request, try again later")
 			default:
@@ -248,10 +267,11 @@ func BanUserByID_Handler(ctx context.Context, input *BanUserByID_Req) (*schemas.
 func DeleteCurrentUser_Handler(ctx context.Context, input *DeleteCurrentUser_Req) (*schemas.Delete_Res, error) {
 	err := DeleteCurrentUser_Service(ctx, input)
 	if err != nil {
+		if auth_error, ok := err.(*errs.AuthError); ok {
+			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
-			case http.StatusUnauthorized:
-				return nil, huma.Error401Unauthorized("Not Authorized")
 			case http.StatusConflict:
 				return nil, huma.Error409Conflict("User is referenced in other tables")
 			case http.StatusBadRequest:
@@ -276,10 +296,11 @@ func DeleteCurrentUser_Handler(ctx context.Context, input *DeleteCurrentUser_Req
 func DeleteUserByID_Handler(ctx context.Context, input *DeleteUserByID_Req) (*schemas.Delete_Res, error) {
 	err := DeleteUserByID_Service(ctx, input)
 	if err != nil {
+		if auth_error, ok := err.(*errs.AuthError); ok {
+			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
-			case http.StatusUnauthorized:
-				return nil, huma.Error401Unauthorized("Not Authorized")
 			case http.StatusConflict:
 				return nil, huma.Error409Conflict("User is referenced in other tables")
 			case http.StatusBadRequest:

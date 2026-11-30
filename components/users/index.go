@@ -1,6 +1,7 @@
 package users
 
 import (
+	"adeeb_huma/schemas"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -42,6 +43,9 @@ func RegisterAPI(api huma.API) {
 			Description:   "Get All Users",
 			Tags:          []string{"Users"},
 			DefaultStatus: http.StatusOK,
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
+			},
 		},
 		GetAllUsers_Handler,
 	)
@@ -55,6 +59,9 @@ func RegisterAPI(api huma.API) {
 			Description:   "Get Current User",
 			Tags:          []string{"Users"},
 			DefaultStatus: http.StatusOK,
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
+			},
 		},
 		GetCurrentUser_Handler,
 	)
@@ -68,6 +75,9 @@ func RegisterAPI(api huma.API) {
 			Description:   "Get User by ID",
 			Tags:          []string{"Users"},
 			DefaultStatus: http.StatusOK,
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
+			},
 		},
 		GetUserByID_Handler,
 	)
@@ -81,6 +91,9 @@ func RegisterAPI(api huma.API) {
 			Description:   "Update Current User",
 			Tags:          []string{"Users"},
 			DefaultStatus: http.StatusNoContent,
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
+			},
 		},
 		UpdateCurrentUser_Handler,
 	)
@@ -94,6 +107,9 @@ func RegisterAPI(api huma.API) {
 			Description:   "Update User By ID",
 			Tags:          []string{"Users"},
 			DefaultStatus: http.StatusNoContent,
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
+			},
 		},
 		UpdateUserByID_Handler,
 	)
@@ -107,6 +123,9 @@ func RegisterAPI(api huma.API) {
 			Description:   "Ban User By ID",
 			Tags:          []string{"Users"},
 			DefaultStatus: http.StatusNoContent,
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
+			},
 		},
 		BanUserByID_Handler,
 	)
@@ -120,6 +139,9 @@ func RegisterAPI(api huma.API) {
 			Description:   "Delete Current User",
 			Tags:          []string{"Users"},
 			DefaultStatus: http.StatusNoContent,
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
+			},
 		},
 		DeleteCurrentUser_Handler,
 	)
@@ -133,6 +155,9 @@ func RegisterAPI(api huma.API) {
 			Description:   "Delete User By ID",
 			Tags:          []string{"Users"},
 			DefaultStatus: http.StatusNoContent,
+			Responses: map[string]*huma.Response{
+				"Unauthorized": &schemas.AuthError_ResSchema,
+			},
 		},
 		DeleteUserByID_Handler,
 	)
