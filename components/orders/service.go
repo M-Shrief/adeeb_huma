@@ -5,28 +5,15 @@ import (
 	"adeeb_huma/internal/auth"
 	"adeeb_huma/internal/errs"
 	"adeeb_huma/internal/logger"
-	"adeeb_huma/internal/utils"
 	"adeeb_huma/schemas"
 	"context"
 	"net/http"
 )
 
 func GetAll_Service(input *GetAllOrders_Req) (*schemas.GetAll_Res_Body[schemas.Order_Descriptive], error) {
-	claims, err := auth.VerifyJWT(input.Auth)
+	_, err := auth.VerifyingAdminUser(input.Auth[7:], auth.OPEnum_Read, errs.CausedIn_Service, database.TokenTypeEnum_Access)
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
-	}
-	user_permissions, err := utils.InterfaceToStringSlice(claims["permissions"])
-	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
-	}
-
-	is_adminstrator := auth.CheckAdminstration(user_permissions, auth.OPEnum_Read)
-	if is_adminstrator == false {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
+		return nil, err
 	}
 
 	result, err := GetAll_Repository(&input.GetAll_Req)
@@ -34,7 +21,7 @@ func GetAll_Service(input *GetAllOrders_Req) (*schemas.GetAll_Res_Body[schemas.O
 		if api_error, ok := err.(*errs.APIError); ok {
 			return nil, api_error
 		} else {
-			api_error := &errs.APIError{Status: http.StatusBadRequest, CausedIn: "service", Err: err}
+			api_error := &errs.APIError{Status: http.StatusBadRequest, CausedIn: "serv", Err: err}
 			logger.Error().Err(api_error).Msg("Error in GET /orders")
 			return nil, api_error
 		}
@@ -43,30 +30,12 @@ func GetAll_Service(input *GetAllOrders_Req) (*schemas.GetAll_Res_Body[schemas.O
 }
 
 func GetUserOrders_Service(input *GetAllOrders_Req) (*schemas.GetAll_Res_Body[schemas.Order_Descriptive], error) {
-	claims, err := auth.VerifyJWT(input.Auth)
+	claims, err := auth.VerifyingNormalUser(input.Auth[7:], auth.OPEnum_Read, errs.CausedIn_Service, database.TokenTypeEnum_Access)
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
-	}
-	authorized_list := []string{
-		auth.CreatePermission(database.RoleEnum_Normal, auth.OPEnum_Read),
+		return nil, err
 	}
 
-	user_permissions, err := utils.InterfaceToStringSlice(claims["permissions"])
-	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
-	}
-
-	is_authorized := auth.CheckPermissions(authorized_list, user_permissions, auth.OPEnum_Read)
-	if is_authorized == false {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
-	}
-	user_claim := claims["user"].(map[string]interface{})
-	user_id := user_claim["id"].(string)
-
-	result, err := GetUserOrders_Repository(user_id, &input.GetAll_Req)
+	result, err := GetUserOrders_Repository(claims.User.ID.String(), &input.GetAll_Req)
 	if err != nil {
 		if api_error, ok := err.(*errs.APIError); ok {
 			return nil, api_error
@@ -80,16 +49,9 @@ func GetUserOrders_Service(input *GetAllOrders_Req) (*schemas.GetAll_Res_Body[sc
 }
 
 func GetOrderByID_Service(ctx context.Context, input *GetOrderByID_Req) (*OneOrder_Res, error) {
-	claims, err := auth.VerifyJWT(input.Auth)
+	claims, err := auth.VerifyJWT(input.Auth[7:], database.TokenTypeEnum_Access)
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
-	}
-
-	user_permissions, err := utils.InterfaceToStringSlice(claims["permissions"])
-	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
+		return nil, err
 	}
 
 	order_res, err := GetOrderByID_Repository(ctx, input.ID)
@@ -103,11 +65,13 @@ func GetOrderByID_Service(ctx context.Context, input *GetOrderByID_Req) (*OneOrd
 		}
 	}
 
-	is_adminstrator := auth.CheckAdminstration(user_permissions, auth.OPEnum_Read)
+	is_adminstrator := auth.CheckAdminPermissions(*claims.Permissions, auth.OPEnum_Read)
 	if is_adminstrator == false {
-		if auth.CheckOwnership(order_res.UserID, claims) == false {
-			api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-			return nil, api_error
+		if auth.CheckItemOwnership(order_res.UserID, *claims) == false {
+			err := &errs.AuthError{}
+			err.CausedIn = errs.CausedIn_Service
+			err.Reason = errs.AuthError_ReasonEnum_PERM
+			return nil, err
 		}
 	}
 
@@ -129,21 +93,16 @@ func CreateOneOrder_Service(ctx context.Context, input *CreateOneOrder_Req) (*On
 }
 
 func CreateManyOrders_Service(ctx context.Context, input *CreateManyOrders_Req) (*schemas.CreateMany_Res_Body[OneOrder_Res], error) {
-	claims, err := auth.VerifyJWT(input.Auth)
+	claims, err := auth.VerifyJWT(input.Auth[7:], database.TokenTypeEnum_Access)
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
+		return nil, err
 	}
-	user_permissions, err := utils.InterfaceToStringSlice(claims["permissions"])
-	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
-	}
-
-	is_adminstrator := auth.CheckAdminstration(user_permissions, auth.OPEnum_Write)
+	is_adminstrator := auth.CheckAdminPermissions(*claims.Permissions, auth.OPEnum_Write)
 	if is_adminstrator == false {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
+		err := &errs.AuthError{}
+		err.CausedIn = errs.CausedIn_Service
+		err.Reason = errs.AuthError_ReasonEnum_PERM
+		return nil, err
 	}
 
 	result, err := CreateManyOrders_Repository(ctx, input)
@@ -160,16 +119,9 @@ func CreateManyOrders_Service(ctx context.Context, input *CreateManyOrders_Req) 
 }
 
 func AddOnePrint_Service(ctx context.Context, input *AddOnePrint_Req) (*PrintItem_Res, error) {
-	claims, err := auth.VerifyJWT(input.Auth)
+	claims, err := auth.VerifyJWT(input.Auth[7:], database.TokenTypeEnum_Access)
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
-	}
-
-	user_permissions, err := utils.InterfaceToStringSlice(claims["permissions"])
-	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
+		return nil, err
 	}
 
 	order_res, err := GetOrderForOps_Repository(ctx, input.ID)
@@ -183,11 +135,13 @@ func AddOnePrint_Service(ctx context.Context, input *AddOnePrint_Req) (*PrintIte
 		}
 	}
 
-	is_adminstrator := auth.CheckAdminstration(user_permissions, auth.OPEnum_Write)
+	is_adminstrator := auth.CheckAdminPermissions(*claims.Permissions, auth.OPEnum_Write)
 	if is_adminstrator == false {
-		if auth.CheckOwnership(order_res.UserID, claims) == false {
-			api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-			return nil, api_error
+		if auth.CheckItemOwnership(order_res.UserID, *claims) == false {
+			err := &errs.AuthError{}
+			err.CausedIn = errs.CausedIn_Service
+			err.Reason = errs.AuthError_ReasonEnum_PERM
+			return nil, err
 		}
 	}
 
@@ -205,16 +159,9 @@ func AddOnePrint_Service(ctx context.Context, input *AddOnePrint_Req) (*PrintIte
 }
 
 func AddManyPrints_Service(ctx context.Context, input *AddManyPrints_Req) (*schemas.CreateMany_Res_Body[PrintItem_Res], error) {
-	claims, err := auth.VerifyJWT(input.Auth)
+	claims, err := auth.VerifyJWT(input.Auth[7:], database.TokenTypeEnum_Access)
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
-	}
-
-	user_permissions, err := utils.InterfaceToStringSlice(claims["permissions"])
-	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
+		return nil, err
 	}
 
 	order_res, err := GetOrderForOps_Repository(ctx, input.ID)
@@ -228,11 +175,13 @@ func AddManyPrints_Service(ctx context.Context, input *AddManyPrints_Req) (*sche
 		}
 	}
 
-	is_adminstrator := auth.CheckAdminstration(user_permissions, auth.OPEnum_Write)
+	is_adminstrator := auth.CheckAdminPermissions(*claims.Permissions, auth.OPEnum_Write)
 	if is_adminstrator == false {
-		if auth.CheckOwnership(order_res.UserID, claims) == false {
-			api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-			return nil, api_error
+		if auth.CheckItemOwnership(order_res.UserID, *claims) == false {
+			err := &errs.AuthError{}
+			err.CausedIn = errs.CausedIn_Service
+			err.Reason = errs.AuthError_ReasonEnum_PERM
+			return nil, err
 		}
 	}
 
@@ -250,16 +199,9 @@ func AddManyPrints_Service(ctx context.Context, input *AddManyPrints_Req) (*sche
 }
 
 func UpdateOrder_Service(ctx context.Context, input *UpdateOrder_Req) error {
-	claims, err := auth.VerifyJWT(input.Auth)
+	claims, err := auth.VerifyJWT(input.Auth[7:], database.TokenTypeEnum_Access)
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
-	}
-
-	user_permissions, err := utils.InterfaceToStringSlice(claims["permissions"])
-	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
+		return err
 	}
 
 	order_res, err := GetOrderForOps_Repository(ctx, input.ID)
@@ -273,11 +215,13 @@ func UpdateOrder_Service(ctx context.Context, input *UpdateOrder_Req) error {
 		}
 	}
 
-	is_adminstrator := auth.CheckAdminstration(user_permissions, auth.OPEnum_Write)
+	is_adminstrator := auth.CheckAdminPermissions(*claims.Permissions, auth.OPEnum_Write)
 	if is_adminstrator == false {
-		if auth.CheckOwnership(order_res.UserID, claims) == false {
-			api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-			return api_error
+		if auth.CheckItemOwnership(order_res.UserID, *claims) == false {
+			err := &errs.AuthError{}
+			err.CausedIn = errs.CausedIn_Service
+			err.Reason = errs.AuthError_ReasonEnum_PERM
+			return err
 		}
 
 		// Make sure the user can't update interanl values like: is_updateable, is_completed
@@ -302,16 +246,9 @@ func UpdateOrder_Service(ctx context.Context, input *UpdateOrder_Req) error {
 }
 
 func UpdatePrint_Service(ctx context.Context, input *UpdatePrint_Req) error {
-	claims, err := auth.VerifyJWT(input.Auth)
+	claims, err := auth.VerifyJWT(input.Auth[7:], database.TokenTypeEnum_Access)
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
-	}
-
-	user_permissions, err := utils.InterfaceToStringSlice(claims["permissions"])
-	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
+		return err
 	}
 
 	order_res, err := GetOrderForOps_Repository(ctx, input.OrderID)
@@ -325,11 +262,13 @@ func UpdatePrint_Service(ctx context.Context, input *UpdatePrint_Req) error {
 		}
 	}
 
-	is_adminstrator := auth.CheckAdminstration(user_permissions, auth.OPEnum_Write)
+	is_adminstrator := auth.CheckAdminPermissions(*claims.Permissions, auth.OPEnum_Write)
 	if is_adminstrator == false {
-		if auth.CheckOwnership(order_res.UserID, claims) == false {
-			api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-			return api_error
+		if auth.CheckItemOwnership(order_res.UserID, *claims) == false {
+			err := &errs.AuthError{}
+			err.CausedIn = errs.CausedIn_Service
+			err.Reason = errs.AuthError_ReasonEnum_PERM
+			return err
 		}
 	}
 
@@ -347,16 +286,9 @@ func UpdatePrint_Service(ctx context.Context, input *UpdatePrint_Req) error {
 }
 
 func DeleteOrder_Service(ctx context.Context, input *DeleteOrder_Req) error {
-	claims, err := auth.VerifyJWT(input.Auth)
+	claims, err := auth.VerifyJWT(input.Auth[7:], database.TokenTypeEnum_Access)
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
-	}
-
-	user_permissions, err := utils.InterfaceToStringSlice(claims["permissions"])
-	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
+		return err
 	}
 
 	order_res, err := GetOrderForOps_Repository(ctx, input.ID)
@@ -370,11 +302,13 @@ func DeleteOrder_Service(ctx context.Context, input *DeleteOrder_Req) error {
 		}
 	}
 
-	is_adminstrator := auth.CheckAdminstration(user_permissions, auth.OPEnum_Write)
+	is_adminstrator := auth.CheckAdminPermissions(*claims.Permissions, auth.OPEnum_Write)
 	if is_adminstrator == false {
-		if auth.CheckOwnership(order_res.UserID, claims) == false {
-			api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-			return api_error
+		if auth.CheckItemOwnership(order_res.UserID, *claims) == false {
+			err := &errs.AuthError{}
+			err.CausedIn = errs.CausedIn_Service
+			err.Reason = errs.AuthError_ReasonEnum_PERM
+			return err
 		}
 	}
 
@@ -392,16 +326,9 @@ func DeleteOrder_Service(ctx context.Context, input *DeleteOrder_Req) error {
 }
 
 func DeletePrint_Service(ctx context.Context, input *DeletePrint_Req) error {
-	claims, err := auth.VerifyJWT(input.Auth)
+	claims, err := auth.VerifyJWT(input.Auth[7:], database.TokenTypeEnum_Access)
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
-	}
-
-	user_permissions, err := utils.InterfaceToStringSlice(claims["permissions"])
-	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
+		return err
 	}
 
 	order_res, err := GetOrderForOps_Repository(ctx, input.OrderID)
@@ -415,11 +342,13 @@ func DeletePrint_Service(ctx context.Context, input *DeletePrint_Req) error {
 		}
 	}
 
-	is_adminstrator := auth.CheckAdminstration(user_permissions, auth.OPEnum_Write)
+	is_adminstrator := auth.CheckAdminPermissions(*claims.Permissions, auth.OPEnum_Write)
 	if is_adminstrator == false {
-		if auth.CheckOwnership(order_res.UserID, claims) == false {
-			api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-			return api_error
+		if auth.CheckItemOwnership(order_res.UserID, *claims) == false {
+			err := &errs.AuthError{}
+			err.CausedIn = errs.CausedIn_Service
+			err.Reason = errs.AuthError_ReasonEnum_PERM
+			return err
 		}
 	}
 
