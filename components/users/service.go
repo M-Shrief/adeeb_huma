@@ -1,33 +1,20 @@
 package users
 
 import (
+	"adeeb_huma/components/users/jwts"
 	"adeeb_huma/database"
 	"adeeb_huma/internal/auth"
 	"adeeb_huma/internal/errs"
 	"adeeb_huma/internal/logger"
-	"adeeb_huma/internal/utils"
 	"adeeb_huma/schemas"
 	"context"
 	"net/http"
-	"time"
 )
 
 func GetAll_Service(input *GetAllUsers_Req) (*schemas.GetAll_Res_Body[schemas.User_Descriptive], error) {
-	claims, err := auth.VerifyJWT(input.Auth)
+	_, err := auth.VerifyingAdminUser(input.Auth[7:], auth.OPEnum_Read, errs.CausedIn_Service, database.TokenTypeEnum_Access)
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
-	}
-	user_permissions, err := utils.InterfaceToStringSlice(claims["permissions"])
-	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
-	}
-
-	is_adminstrator := auth.CheckAdminstration(user_permissions, auth.OPEnum_Read)
-	if is_adminstrator == false {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
+		return nil, err
 	}
 
 	result, err := GetAll_Repository(&input.GetAll_Req)
@@ -44,31 +31,12 @@ func GetAll_Service(input *GetAllUsers_Req) (*schemas.GetAll_Res_Body[schemas.Us
 }
 
 func GetCurrentUser_Service(ctx context.Context, input *GetCurrentUser_Req) (*schemas.User_Descriptive, error) {
-	claims, err := auth.VerifyJWT(input.Auth)
+	claims, err := auth.VerifyingNormalUser(input.Auth[7:], auth.OPEnum_Read, errs.CausedIn_Service, database.TokenTypeEnum_Access)
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
-	}
-	authorized_list := []string{
-		auth.CreatePermission(database.RoleEnum_Normal, auth.OPEnum_Read),
+		return nil, err
 	}
 
-	user_permissions, err := utils.InterfaceToStringSlice(claims["permissions"])
-	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
-	}
-
-	is_authorized := auth.CheckPermissions(authorized_list, user_permissions, auth.OPEnum_Read)
-	if is_authorized == false {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
-	}
-
-	user_claim := claims["user"].(map[string]interface{})
-	user_id := user_claim["id"].(string)
-
-	result, err := GetOne_Repository(ctx, user_id)
+	result, err := GetOne_Repository(ctx, claims.User.ID.String())
 	if err != nil {
 		if api_error, ok := err.(*errs.APIError); ok {
 			return nil, api_error
@@ -82,21 +50,9 @@ func GetCurrentUser_Service(ctx context.Context, input *GetCurrentUser_Req) (*sc
 }
 
 func GetOneById_Service(ctx context.Context, input *GetUserByID_Req) (*schemas.User_Descriptive, error) {
-	claims, err := auth.VerifyJWT(input.Auth)
+	_, err := auth.VerifyingAdminUser(input.Auth[7:], auth.OPEnum_Read, errs.CausedIn_Service, database.TokenTypeEnum_Access)
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
-	}
-	user_permissions, err := utils.InterfaceToStringSlice(claims["permissions"])
-	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
-	}
-
-	is_adminstrator := auth.CheckAdminstration(user_permissions, auth.OPEnum_Read)
-	if is_adminstrator == false {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return nil, api_error
+		return nil, err
 	}
 
 	result, err := GetOne_Repository(ctx, input.ID.String())
@@ -112,97 +68,79 @@ func GetOneById_Service(ctx context.Context, input *GetUserByID_Req) (*schemas.U
 	return result, nil
 }
 
-func Signup_Service(ctx context.Context, input *Signup_Req) (*UserAuthorized_Res_Body, error) {
+func Signup_Service(ctx context.Context, input *Signup_Req) (res_body *UserAuthorized_Res_Body, refresh_token *string, err error) {
 	user, err := Signup_Repository(ctx, input)
 	if err != nil {
 		if api_error, ok := err.(*errs.APIError); ok {
-			return nil, api_error
+			return nil, nil, api_error
 		} else {
 			api_error := &errs.APIError{Status: http.StatusBadRequest, CausedIn: "service", Err: err}
 			logger.Error().Err(api_error).Msg("Error in POST /users/signup")
-			return nil, api_error
+			return nil, nil, api_error
 		}
 	}
-	token, err := auth.CreateJWT(
-		time.Hour*2,
-		auth.JWTUserClaim{
-			ID:       user.ID.String(),
-			Username: user.Username,
-			Roles:    user.Roles,
-		},
-		auth.CreatePermissions(user.Roles),
-	)
-	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusBadRequest, Message: "Unknown error creating JWT token in POST /users/signup", CausedIn: "service", Err: err}
-		logger.Error().Err(api_error).Msg("Error in POST /users/signup")
-		return nil, api_error
-	}
 
-	return &UserAuthorized_Res_Body{*user, token}, nil
+	var claims_userField schemas.Claims_UserField
+	claims_userField.ID = user.ID
+	claims_userField.Username = user.Username
+	claims_userField.Roles = user.Roles
+	access_token, refresh_token, err := jwts.NewTokens_Service(ctx, claims_userField, nil)
+	if err != nil {
+		if api_error, ok := err.(*errs.APIError); ok {
+			return nil, nil, api_error
+		} else {
+			api_error := &errs.APIError{Status: http.StatusBadRequest, CausedIn: "service", Err: err}
+			logger.Error().Err(api_error).Msg("Error in POST /users/signup")
+			return nil, nil, api_error
+		}
+	}
+	return &UserAuthorized_Res_Body{*user, *access_token}, refresh_token, nil
 }
 
-func Login_Service(ctx context.Context, input *Login_Req) (*UserAuthorized_Res_Body, error) {
+func Login_Service(ctx context.Context, input *Login_Req) (res_body *UserAuthorized_Res_Body, refresh_token *string, err error) {
 	user, err := GetOneForLogin_Repository(ctx, input)
 	if err != nil {
 		if api_error, ok := err.(*errs.APIError); ok {
-			return nil, api_error
+			return nil, nil, api_error
 		} else {
 			api_error := &errs.APIError{Status: http.StatusBadRequest, CausedIn: "service", Err: err}
 			logger.Error().Err(api_error).Msg("Error in POST /users/login")
-			return nil, api_error
+			return nil, nil, api_error
 		}
 	}
 
 	err = auth.VerifyPassword(input.Body.Password, user.Password)
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, Message: "Password is incorrect", CausedIn: "service", Err: err}
-		return nil, api_error
+		err := &errs.AuthError{}
+		err.CausedIn = errs.CausedIn_Service
+		err.Reason = errs.AuthError_ReasonEnum_InvalidPass
+		return nil, nil, err
 	}
 
-	token, err := auth.CreateJWT(
-		time.Hour*2,
-		auth.JWTUserClaim{
-			ID:       user.ID.String(),
-			Username: user.Username,
-			Roles:    user.Roles,
-		},
-		auth.CreatePermissions(user.Roles),
-	)
+	var claims_userField schemas.Claims_UserField
+	claims_userField.ID = user.ID
+	claims_userField.Username = user.Username
+	claims_userField.Roles = user.Roles
+	access_token, refresh_token, err := jwts.NewTokens_Service(ctx, claims_userField, nil)
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusBadRequest, Message: "Unknown error creating JWT token in POST /users/login", CausedIn: "service", Err: err}
-		logger.Error().Err(api_error).Msg("Error in POST /users/login")
-		return nil, api_error
+		if api_error, ok := err.(*errs.APIError); ok {
+			return nil, nil, api_error
+		} else {
+			api_error := &errs.APIError{Status: http.StatusBadRequest, CausedIn: "service", Err: err}
+			logger.Error().Err(api_error).Msg("Error in POST /users/login")
+			return nil, nil, api_error
+		}
 	}
-
-	return &UserAuthorized_Res_Body{DBModel_To_ResSchema(*user), token}, nil
+	return &UserAuthorized_Res_Body{DBModel_To_ResSchema(*user), *access_token}, refresh_token, nil
 }
 
 func UpdateCurrentUser_Service(ctx context.Context, input *UpdateCurrentUser_Req) error {
-	claims, err := auth.VerifyJWT(input.Auth)
+	claims, err := auth.VerifyingNormalUser(input.Auth[7:], auth.OPEnum_Write, errs.CausedIn_Service, database.TokenTypeEnum_Access)
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
-	}
-	authorized_list := []string{
-		auth.CreatePermission(database.RoleEnum_Normal, auth.OPEnum_Write),
+		return err
 	}
 
-	user_permissions, err := utils.InterfaceToStringSlice(claims["permissions"])
-	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
-	}
-
-	is_authorized := auth.CheckPermissions(authorized_list, user_permissions, auth.OPEnum_Write)
-	if is_authorized == false {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
-	}
-
-	user_claim := claims["user"].(map[string]interface{})
-	user_id := user_claim["id"].(string)
-
-	err = UpdateCurrentUser_Repository(ctx, user_id, input)
+	err = UpdateCurrentUser_Repository(ctx, claims.User.ID.String(), input)
 	if err != nil {
 		if api_error, ok := err.(*errs.APIError); ok {
 			return api_error
@@ -216,21 +154,9 @@ func UpdateCurrentUser_Service(ctx context.Context, input *UpdateCurrentUser_Req
 }
 
 func UpdateUserById_Service(ctx context.Context, input *UpdateUserByID_Req) error {
-	claims, err := auth.VerifyJWT(input.Auth)
+	_, err := auth.VerifyingAdminUser(input.Auth[7:], auth.OPEnum_Write, errs.CausedIn_Service, database.TokenTypeEnum_Access)
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
-	}
-	user_permissions, err := utils.InterfaceToStringSlice(claims["permissions"])
-	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
-	}
-
-	is_adminstrator := auth.CheckAdminstration(user_permissions, auth.OPEnum_Write)
-	if is_adminstrator == false {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
+		return err
 	}
 
 	err = UpdateUserById_Repository(ctx, input)
@@ -243,25 +169,14 @@ func UpdateUserById_Service(ctx context.Context, input *UpdateUserByID_Req) erro
 			return api_error
 		}
 	}
+
 	return nil
 }
 
 func BanUserById_Service(ctx context.Context, input *BanUserByID_Req) error {
-	claims, err := auth.VerifyJWT(input.Auth)
+	_, err := auth.VerifyingAdminUser(input.Auth[7:], auth.OPEnum_Write, errs.CausedIn_Service, database.TokenTypeEnum_Access)
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
-	}
-	user_permissions, err := utils.InterfaceToStringSlice(claims["permissions"])
-	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
-	}
-
-	is_adminstrator := auth.CheckAdminstration(user_permissions, auth.OPEnum_Write)
-	if is_adminstrator == false {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
+		return err
 	}
 
 	err = BanUserByID_Repository(ctx, input.ID.String())
@@ -278,31 +193,23 @@ func BanUserById_Service(ctx context.Context, input *BanUserByID_Req) error {
 }
 
 func DeleteCurrentUser_Service(ctx context.Context, input *DeleteCurrentUser_Req) error {
-	claims, err := auth.VerifyJWT(input.Auth)
+	claims, err := auth.VerifyingNormalUser(input.Auth[7:], auth.OPEnum_Write, errs.CausedIn_Service, database.TokenTypeEnum_Access)
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
-	}
-	authorized_list := []string{
-		auth.CreatePermission(database.RoleEnum_Normal, auth.OPEnum_Write),
+		return err
 	}
 
-	user_permissions, err := utils.InterfaceToStringSlice(claims["permissions"])
+	err = jwts.DeleteUserJWTs_Repository(ctx, claims.User.ID.String())
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
+		if api_error, ok := err.(*errs.APIError); ok {
+			return api_error
+		} else {
+			api_error := &errs.APIError{Status: http.StatusBadRequest, CausedIn: "service", Err: err}
+			logger.Error().Err(api_error).Msg("Error in PUT /users/me")
+			return api_error
+		}
 	}
 
-	is_authorized := auth.CheckPermissions(authorized_list, user_permissions, auth.OPEnum_Write)
-	if is_authorized == false {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
-	}
-
-	user_claim := claims["user"].(map[string]interface{})
-	user_id := user_claim["id"].(string)
-
-	err = DeleteOne_Repository(ctx, user_id)
+	err = DeleteOne_Repository(ctx, claims.User.ID.String())
 	if err != nil {
 		if api_error, ok := err.(*errs.APIError); ok {
 			return api_error
@@ -316,21 +223,20 @@ func DeleteCurrentUser_Service(ctx context.Context, input *DeleteCurrentUser_Req
 }
 
 func DeleteUserByID_Service(ctx context.Context, input *DeleteUserByID_Req) error {
-	claims, err := auth.VerifyJWT(input.Auth)
+	_, err := auth.VerifyingAdminUser(input.Auth[7:], auth.OPEnum_Write, errs.CausedIn_Service, database.TokenTypeEnum_Access)
 	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
-	}
-	user_permissions, err := utils.InterfaceToStringSlice(claims["permissions"])
-	if err != nil {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
+		return err
 	}
 
-	is_adminstrator := auth.CheckAdminstration(user_permissions, auth.OPEnum_Write)
-	if is_adminstrator == false {
-		api_error := &errs.APIError{Status: http.StatusUnauthorized, CausedIn: "service", Err: err}
-		return api_error
+	err = jwts.DeleteUserJWTs_Repository(ctx, input.ID.String())
+	if err != nil {
+		if api_error, ok := err.(*errs.APIError); ok {
+			return api_error
+		} else {
+			api_error := &errs.APIError{Status: http.StatusBadRequest, CausedIn: "service", Err: err}
+			logger.Error().Err(api_error).Msg("Error in PUT /users/{id}")
+			return api_error
+		}
 	}
 
 	err = DeleteOne_Repository(ctx, input.ID.String())
