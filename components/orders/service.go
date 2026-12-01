@@ -143,6 +143,12 @@ func AddOnePrint_Service(ctx context.Context, input *AddOnePrint_Req) (*PrintIte
 			err.Reason = errs.AuthError_ReasonEnum_PERM
 			return nil, err
 		}
+		if auth.CheckIfBanned(*claims.Permissions, auth.OPEnum_Write) == true {
+			err := &errs.AuthError{}
+			err.CausedIn = errs.CausedIn_Service
+			err.Reason = errs.AuthError_ReasonEnum_BANNED
+			return nil, err
+		}
 	}
 
 	result, err := AddOnePrint_Repository(ctx, order_res, input.Body)
@@ -183,6 +189,12 @@ func AddManyPrints_Service(ctx context.Context, input *AddManyPrints_Req) (*sche
 			err.Reason = errs.AuthError_ReasonEnum_PERM
 			return nil, err
 		}
+		if auth.CheckIfBanned(*claims.Permissions, auth.OPEnum_Write) == true {
+			err := &errs.AuthError{}
+			err.CausedIn = errs.CausedIn_Service
+			err.Reason = errs.AuthError_ReasonEnum_BANNED
+			return nil, err
+		}
 	}
 
 	result, err := AddManyPrints_Repository(ctx, order_res, input.Body)
@@ -221,6 +233,12 @@ func UpdateOrder_Service(ctx context.Context, input *UpdateOrder_Req) error {
 			err := &errs.AuthError{}
 			err.CausedIn = errs.CausedIn_Service
 			err.Reason = errs.AuthError_ReasonEnum_PERM
+			return err
+		}
+		if auth.CheckIfBanned(*claims.Permissions, auth.OPEnum_Write) == true {
+			err := &errs.AuthError{}
+			err.CausedIn = errs.CausedIn_Service
+			err.Reason = errs.AuthError_ReasonEnum_BANNED
 			return err
 		}
 
@@ -270,6 +288,12 @@ func UpdatePrint_Service(ctx context.Context, input *UpdatePrint_Req) error {
 			err.Reason = errs.AuthError_ReasonEnum_PERM
 			return err
 		}
+		if auth.CheckIfBanned(*claims.Permissions, auth.OPEnum_Write) == true {
+			err := &errs.AuthError{}
+			err.CausedIn = errs.CausedIn_Service
+			err.Reason = errs.AuthError_ReasonEnum_BANNED
+			return err
+		}
 	}
 
 	err = UpdatePrint_Repository(ctx, order_res, input)
@@ -310,6 +334,12 @@ func DeleteOrder_Service(ctx context.Context, input *DeleteOrder_Req) error {
 			err.Reason = errs.AuthError_ReasonEnum_PERM
 			return err
 		}
+		if auth.CheckIfBanned(*claims.Permissions, auth.OPEnum_Write) == true {
+			err := &errs.AuthError{}
+			err.CausedIn = errs.CausedIn_Service
+			err.Reason = errs.AuthError_ReasonEnum_BANNED
+			return err
+		}
 	}
 
 	err = DeleteOrder_Repository(ctx, input.ID)
@@ -348,6 +378,12 @@ func DeletePrint_Service(ctx context.Context, input *DeletePrint_Req) error {
 			err := &errs.AuthError{}
 			err.CausedIn = errs.CausedIn_Service
 			err.Reason = errs.AuthError_ReasonEnum_PERM
+			return err
+		}
+		if auth.CheckIfBanned(*claims.Permissions, auth.OPEnum_Write) == true {
+			err := &errs.AuthError{}
+			err.CausedIn = errs.CausedIn_Service
+			err.Reason = errs.AuthError_ReasonEnum_BANNED
 			return err
 		}
 	}
