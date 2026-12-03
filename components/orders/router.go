@@ -14,7 +14,7 @@ func GetAllOrders_Handler(ctx context.Context, input *GetAllOrders_Req) (*schema
 	result, err := GetAll_Service(input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -42,7 +42,7 @@ func GetUserOrders_Handler(ctx context.Context, input *GetAllOrders_Req) (*schem
 	result, err := GetUserOrders_Service(input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -69,7 +69,7 @@ func GetOrderByID_Handler(ctx context.Context, input *GetOrderByID_Req) (*GetOrd
 	result, err := GetOrderByID_Service(ctx, input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -120,7 +120,7 @@ func CreateManyOrder_Handler(ctx context.Context, input *CreateManyOrders_Req) (
 	result, err := CreateManyOrders_Service(ctx, input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -145,7 +145,7 @@ func AddOnePrint_Handler(ctx context.Context, input *AddOnePrint_Req) (*AddOnePr
 	result, err := AddOnePrint_Service(ctx, input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -169,7 +169,7 @@ func AddManyPrints_Handler(ctx context.Context, input *AddManyPrints_Req) (*AddM
 	result, err := AddManyPrints_Service(ctx, input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -195,7 +195,7 @@ func UpdateOrder_Handler(ctx context.Context, input *UpdateOrder_Req) (*schemas.
 	err := UpdateOrder_Service(ctx, input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -221,7 +221,7 @@ func UpdatePrint_Handler(ctx context.Context, input *UpdatePrint_Req) (*schemas.
 	err := UpdatePrint_Service(ctx, input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -247,7 +247,7 @@ func DeleteOrder_Handler(ctx context.Context, input *DeleteOrder_Req) (*schemas.
 	err := DeleteOrder_Service(ctx, input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -272,7 +272,7 @@ func DeletePrint_Handler(ctx context.Context, input *DeletePrint_Req) (*schemas.
 	err := DeletePrint_Service(ctx, input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {

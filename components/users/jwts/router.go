@@ -15,7 +15,7 @@ func Refresh_Handler(ctx context.Context, input *Refresh_Req) (*Refresh_Res, err
 	access_token, refresh_token, err := Refresh_Service(ctx, input.RefreshToken.Value)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -46,7 +46,7 @@ func GetAll_Handler(ctx context.Context, input *GetAllJWTs_Req) (*schemas.GetAll
 	result, err := GetAll_Service(input.Auth, input.Limit, input.Offset, nil, nil)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -74,7 +74,7 @@ func GetAllWithFamilyID_Handler(ctx context.Context, input *GetAllJWTsWithFilter
 	result, err := GetAll_Service(input.Auth, input.Limit, input.Offset, &input.ID, nil)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -102,7 +102,7 @@ func GetAllWithUserID_Handler(ctx context.Context, input *GetAllJWTsWithFilters_
 	result, err := GetAll_Service(input.Auth, input.Limit, input.Offset, nil, &input.ID)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -130,7 +130,7 @@ func GetOneByID_Handler(ctx context.Context, input *GetJWTByID_Req) (*GetJWTByID
 	result, err := GetOneByID_Service(ctx, input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -159,7 +159,7 @@ func UpdateOneByID_Handler(ctx context.Context, input *UpdateOne_Req) (*schemas.
 	err := UpdateOneByID_Service(ctx, input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -190,7 +190,7 @@ func BanOneByID_Handler(ctx context.Context, input *BanJWT_Req) (*schemas.Update
 	err := UpdateOneByID_Service(ctx, new_input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -215,7 +215,7 @@ func BanJWTsByFamily_Handler(ctx context.Context, input *BanJWTsWithFilters_Req)
 	err := BanJWTsWithFilters_Service(ctx, input.Auth, &input.ID, nil)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -240,7 +240,7 @@ func BanJWTsByUser_Handler(ctx context.Context, input *BanJWTsWithFilters_Req) (
 	err := BanJWTsWithFilters_Service(ctx, input.Auth, nil, &input.ID)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -265,7 +265,7 @@ func DeleteOneByID_Handler(ctx context.Context, input *DeleteOne_Req) (*schemas.
 	err := DeleteOneByID_Service(ctx, input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -290,7 +290,7 @@ func Cleanup_Handler(ctx context.Context, input *Cleanup_Req) (*schemas.Delete_R
 	err := Cleanup_Service(ctx, input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {

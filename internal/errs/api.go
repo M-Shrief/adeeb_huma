@@ -20,7 +20,10 @@ type APIError struct {
 }
 
 func (e *APIError) Error() string {
-	return fmt.Sprintf("API Error, Status: %v", e.Status)
+	if e.Message == "" {
+		e.Message = fmt.Sprintf("API Error, Status: %v", e.Status)
+	}
+	return e.Message
 }
 
 func (e *APIError) Unwrap() error {

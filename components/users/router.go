@@ -16,7 +16,7 @@ func GetAllUsers_Handler(ctx context.Context, input *GetAllUsers_Req) (*schemas.
 	result, err := GetAll_Service(input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -44,7 +44,7 @@ func GetCurrentUser_Handler(ctx context.Context, input *GetCurrentUser_Req) (*Ge
 	result, err := GetCurrentUser_Service(ctx, input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -73,7 +73,7 @@ func GetUserByID_Handler(ctx context.Context, input *GetUserByID_Req) (*GetOneUs
 	result, err := GetOneById_Service(ctx, input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -138,13 +138,11 @@ func Signup_Handler(ctx context.Context, input *Signup_Req) (*UserAuthorized_Res
 func Login_Handler(ctx context.Context, input *Login_Req) (*UserAuthorized_Res, error) {
 	res_body, refresh_token, err := Login_Service(ctx, input)
 	if err != nil {
+		if auth_error, ok := err.(*errs.AuthError); ok {
+			return nil, huma.Error401Unauthorized(auth_error.Error())
+		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
-			case http.StatusUnauthorized:
-				if api_error.Message == "" {
-					api_error.Message = "Not Authorized"
-				}
-				return nil, huma.Error401Unauthorized(api_error.Message)
 			case http.StatusNotFound:
 				return nil, huma.Error404NotFound("User is not found")
 			case http.StatusBadRequest:
@@ -174,7 +172,7 @@ func UpdateCurrentUser_Handler(ctx context.Context, input *UpdateCurrentUser_Req
 	err := UpdateCurrentUser_Service(ctx, input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -208,7 +206,7 @@ func UpdateUserByID_Handler(ctx context.Context, input *UpdateUserByID_Req) (*sc
 	err := UpdateUserById_Service(ctx, input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -242,7 +240,7 @@ func BanUserByID_Handler(ctx context.Context, input *BanUserByID_Req) (*schemas.
 	err := BanUserById_Service(ctx, input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -268,7 +266,7 @@ func DeleteCurrentUser_Handler(ctx context.Context, input *DeleteCurrentUser_Req
 	err := DeleteCurrentUser_Service(ctx, input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
@@ -297,7 +295,7 @@ func DeleteUserByID_Handler(ctx context.Context, input *DeleteUserByID_Req) (*sc
 	err := DeleteUserByID_Service(ctx, input)
 	if err != nil {
 		if auth_error, ok := err.(*errs.AuthError); ok {
-			return nil, huma.Error401Unauthorized(string(auth_error.Reason))
+			return nil, huma.Error401Unauthorized(auth_error.Error())
 		}
 		if api_error, ok := err.(*errs.APIError); ok {
 			switch api_error.Status {
