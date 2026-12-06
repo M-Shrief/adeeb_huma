@@ -10,17 +10,6 @@ import (
 	"github.com/google/uuid"
 )
 
-func CheckAdminPermissions(user_permissions []string, op OPEnum) bool {
-	authorized_list := []string{
-		CreatePermission(database.RoleEnum_Management, op),
-		CreatePermission(database.RoleEnum_DBA, op),
-		CreatePermission(database.RoleEnum_Analytics, op),
-	}
-
-	is_adminstrator := CheckIfPermitted(authorized_list, user_permissions, op)
-	return is_adminstrator
-}
-
 func CheckItemOwnership(item_owner_id *uuid.UUID, claims schemas.Claims) bool {
 	if item_owner_id == nil {
 		return false

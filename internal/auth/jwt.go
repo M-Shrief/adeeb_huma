@@ -181,3 +181,14 @@ func CheckIfBanned(user_permissions []string, op OPEnum) bool {
 
 	return is_banned
 }
+
+func CheckAdminPermissions(user_permissions []string, op OPEnum) bool {
+	authorized_list := []string{
+		CreatePermission(database.RoleEnum_Management, op),
+		CreatePermission(database.RoleEnum_DBA, op),
+		CreatePermission(database.RoleEnum_Analytics, op),
+	}
+
+	is_adminstrator := CheckIfPermitted(authorized_list, user_permissions, op)
+	return is_adminstrator
+}
