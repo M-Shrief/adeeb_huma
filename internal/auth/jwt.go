@@ -8,6 +8,7 @@ import (
 	"adeeb_huma/schemas"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt"
@@ -65,22 +66,21 @@ func VerifyJWT(token string, token_type database.TokenTypeEnum) (*schemas.Claims
 	}
 
 	if err != nil {
-		return nil, &errs.AuthError{Reason: errs.AuthError_ReasonEnum_InvalidToken}
+		auth_error := errs.AuthError{}
+		if strings.Contains(err.Error(), "expired") { // substr: token is expired by %v
+			auth_error.Reason = errs.AuthError_ReasonEnum_EXPIRED
+		} else if strings.Contains(err.Error(), "used") { // substr: Token used before issued
+			auth_error.Reason = errs.AuthError_ReasonEnum_IMMATURE
+		} else {
+			auth_error.Reason = errs.AuthError_ReasonEnum_InvalidToken
+		}
+		return nil, &auth_error
 	}
 
-	cmp := utils.Now().Unix()
-	claims, ok := parsed_token.Claims.(jwt.MapClaims)
-	if !ok || !parsed_token.Valid {
-		return nil, &errs.AuthError{Reason: errs.AuthError_ReasonEnum_InvalidToken}
-	} else if claims.VerifyExpiresAt(cmp, true) == false {
-		return nil, &errs.AuthError{Reason: errs.AuthError_ReasonEnum_EXPIRED}
-	} else if claims.VerifyIssuedAt(cmp, true) == false {
-		return nil, &errs.AuthError{Reason: errs.AuthError_ReasonEnum_IMMATURE}
-	}
-
-	validated_claims, errors := utils.JSONTrip[schemas.Claims](claims)
+	validated_claims, errors := utils.JSONTrip[schemas.Claims](parsed_token.Claims)
 	if errors != nil {
-		return nil, &errs.AuthError{Reason: errs.AuthError_ReasonEnum_IMMATURE}
+		auth_error := errs.AuthError{Reason: errs.AuthError_ReasonEnum_InvalidToken}
+		return nil, &auth_error
 	}
 
 	return validated_claims, nil
